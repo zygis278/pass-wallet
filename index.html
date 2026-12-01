@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vault">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+  <title>Vault</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="install-banner" class="banner" hidden>
+    To install: tap <strong>Share</strong> → <strong>Add to Home Screen</strong>, then always open Vault from its icon.
+    Notes saved here in Safari are kept separately from the Home Screen app.
+  </div>
+
+  <main>
+    <!-- First run: create master password -->
+    <section id="screen-setup" class="screen" hidden>
+      <div class="center-card">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>Create your vault</h1>
+        <p class="muted">Choose a master password. You will type it every time you open Vault.</p>
+        <form id="setup-form" autocomplete="off">
+          <label>Master password
+            <input id="setup-pw" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+          </label>
+          <label>Repeat master password
+            <input id="setup-pw2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+          </label>
+          <label class="check">
+            <input id="setup-ack" type="checkbox">
+            <span>I understand that if I forget the master password, my notes <strong>cannot be recovered</strong> by anyone.</span>
+          </label>
+          <p id="setup-error" class="error" role="alert"></p>
+          <button type="submit" class="primary" id="setup-btn">Create vault</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Unlock -->
+    <section id="screen-unlock" class="screen" hidden>
+      <div class="center-card">
+        <div class="logo" aria-hidden="true"></div>
+        <h1>Vault</h1>
+        <form id="unlock-form" autocomplete="off">
+          <label>Master password
+            <input id="unlock-pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+          </label>
+          <p id="unlock-error" class="error" role="alert"></p>
+          <button type="submit" class="primary" id="unlock-btn">Unlock</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- List of notes -->
+    <section id="screen-list" class="screen" hidden>
+      <header class="bar">
+        <button type="button" class="link" id="list-settings">Settings</button>
+        <h2>Notes</h2>
+        <button type="button" class="link" id="list-lock">Lock</button>
+      </header>
+      <div class="content">
+        <input id="search" type="search" placeholder="Search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <ul id="note-list" class="list"></ul>
+        <p id="list-empty" class="muted center" hidden>No notes yet. Tap <strong>+ New note</strong> to add one.</p>
+      </div>
+      <div class="bottom">
+        <button type="button" class="primary" id="list-new">+ New note</button>
+      </div>
+    </section>
+
+    <!-- View a note -->
+    <section id="screen-view" class="screen" hidden>
+      <header class="bar">
+        <button type="button" class="link" id="view-back">‹ Notes</button>
+        <h2></h2>
+        <button type="button" class="link" id="view-edit">Edit</button>
+      </header>
+      <div class="content">
+        <h1 id="view-title" class="note-title"></h1>
+        <div class="field-card">
+          <div class="field-label">Secret</div>
+          <div id="view-secret" class="secret"></div>
+          <div class="row">
+            <button type="button" id="view-toggle">Show</button>
+            <button type="button" class="primary" id="view-copy">Copy</button>
+          </div>
+        </div>
+        <div class="field-card" id="view-desc-card">
+          <div class="field-label">Description</div>
+          <div id="view-desc" class="desc"></div>
+        </div>
+        <button type="button" class="danger-link" id="view-delete">Delete note</button>
+      </div>
+    </section>
+
+    <!-- Create / edit a note -->
+    <section id="screen-edit" class="screen" hidden>
+      <header class="bar">
+        <button type="button" class="link" id="edit-cancel">Cancel</button>
+        <h2 id="edit-heading">New note</h2>
+        <button type="button" class="link strong" id="edit-save">Save</button>
+      </header>
+      <div class="content">
+        <form id="edit-form" autocomplete="off">
+          <label>Title
+            <input id="edit-title" type="text" placeholder="e.g. Credit card" autocomplete="off" maxlength="200">
+          </label>
+          <label>Secret
+            <input id="edit-secret" type="text" class="mono" placeholder="Password, PIN, number…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          </label>
+          <label>Description <span class="muted">(optional)</span>
+            <textarea id="edit-desc" rows="5" placeholder="Anything else worth remembering"></textarea>
+          </label>
+          <p id="edit-error" class="error" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="screen-settings" class="screen" hidden>
+      <header class="bar">
+        <button type="button" class="link" id="settings-back">‹ Notes</button>
+        <h2>Settings</h2>
+        <span></span>
+      </header>
+      <div class="content">
+        <div class="field-card">
+          <h3>Backup</h3>
+          <p class="muted">Saves an encrypted file you can keep in iCloud Drive or send to someone. It only opens with the master password that was set when the backup was made.</p>
+          <button type="button" class="primary" id="export-btn">Export backup</button>
+        </div>
+
+        <div class="field-card">
+          <h3>Restore from backup</h3>
+          <p class="muted">Replaces all notes on this phone with the notes in the backup.</p>
+          <form id="import-form" autocomplete="off">
+            <label>Backup file
+              <input id="import-file" type="file" accept=".json,application/json">
+            </label>
+            <label>Master password of the backup
+              <input id="import-pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </label>
+            <p id="import-error" class="error" role="alert"></p>
+            <button type="submit" id="import-btn">Restore</button>
+          </form>
+        </div>
+
+        <div class="field-card">
+          <h3>Change master password</h3>
+          <form id="pw-form" autocomplete="off">
+            <label>Current master password
+              <input id="pw-current" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </label>
+            <label>New master password
+              <input id="pw-new" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </label>
+            <label>Repeat new master password
+              <input id="pw-new2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+            </label>
+            <p id="pw-error" class="error" role="alert"></p>
+            <button type="submit" id="pw-btn">Change password</button>
+          </form>
+        </div>
+
+        <div class="field-card">
+          <h3>Erase everything</h3>
+          <p class="muted">Deletes all notes on this phone. This cannot be undone.</p>
+          <button type="button" class="danger" id="erase-btn">Erase vault</button>
+        </div>
+
+        <p class="muted center small">Vault locks after 5 minutes without use, or 30 seconds after you leave the app.<br>Version <span id="app-version"></span></p>
+      </div>
+    </section>
+
+    <section id="screen-error" class="screen" hidden>
+      <div class="center-card">
+        <h1>Something went wrong</h1>
+        <p id="fatal-error" class="error"></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
